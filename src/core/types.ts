@@ -47,6 +47,12 @@ export interface PriceEntry {
   requiresCard?: boolean;
   /** Onde conferir: link, nome do encarte, nota, etc. */
   sourceRef?: string;
+  /** Nome do produto como aparece no site/encarte (preços automáticos). */
+  label?: string;
+  /** Link do produto (preços automáticos). */
+  link?: string;
+  /** Veio do coletor diário: não é salvo nem sincronizado, chega todo dia de novo. */
+  auto?: boolean;
 }
 
 export interface Store {

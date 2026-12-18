@@ -1,0 +1,61 @@
+// Como procurar cada item da lista inicial nos sites e nos encartes.
+// inc: todas as expressões precisam aparecer no nome; exc: nenhuma pode aparecer.
+// faixa: tamanho de UMA unidade em kg ou L (para comparar coisa parecida).
+// un 'un': conta = 'count' (rolos, ovos...) ou 'pack' (cada pacote conta 1).
+
+const r = (s) => new RegExp(s);
+
+export const CATALOGO = [
+  { id: 'p01', nome: 'Arroz branco tipo 1', un: 'kg', q: 'arroz branco tipo 1', inc: [r('\\barroz\\b')], exc: r('integral|parboiliz|arboreo|japones|jasmin|basmati|graos|cateto|negro|vermelho|selvagem|risot|pronto|cozido|biscoito|farinha|bolinho|doce|leite|agulhinha integral|grega|carreteiro|com |sabor'), faixa: [1, 5] },
+  { id: 'p02', nome: 'Feijão preto', un: 'kg', q: 'feijao preto', inc: [r('\\bfeijao\\b'), r('\\bpreto\\b')], exc: r('pronto|cozido|tropeiro|feijoada|caldo|lata|congelad|temperado|sopa'), faixa: [0.5, 2] },
+  { id: 'p03', nome: 'Açúcar refinado', un: 'kg', q: 'acucar refinado', inc: [r('\\bacucar\\b'), r('refinad')], exc: r('cristal|mascavo|demerara|organico|confeiteiro|light|diet|liquido|sache|po para|culinario'), faixa: [1, 5] },
+  { id: 'p04', nome: 'Café torrado e moído', un: 'kg', q: ['cafe torrado e moido', 'cafe 500g'], inc: [r('\\bcafe\\b')], exc: r('capsula|soluvel|instantan|cappuccino|\\bgraos?\\b|filtro|leite|achocolat|bebida|pronto|sache|biscoito|bolo|cafeteira|garrafa|gourmet|descafein|liquido|frapp|mocha|latte|em grao|nescafe|dolce|tres|3 coracoes capsula|refil'), faixa: [0.25, 1] },
+  { id: 'p05', nome: 'Óleo de soja', un: 'L', q: 'oleo de soja', inc: [r('\\boleo\\b'), r('\\bsoja\\b')], exc: r('spray|composto|molho|lata 18|galao'), faixa: [0.7, 1] },
+  { id: 'p06', nome: 'Macarrão espaguete', un: 'kg', q: 'macarrao espaguete', inc: [r('espaguete|spaghetti')], exc: r('integral|\\barroz\\b|sem gluten|instantan|lamen|pronto|molho|pote|grano duro|ovos caipira|abobrinha|legume'), faixa: [0.4, 1] },
+  { id: 'p07', nome: 'Farinha de trigo', un: 'kg', q: 'farinha de trigo', inc: [r('farinha de trigo')], exc: r('integral|fermento|rosca|pastel|pizza|mistura|bolo|empanar|pao|biscoito|massa|00 |italiana|especial para'), faixa: [1, 5] },
+  { id: 'p08', nome: 'Farinha de mandioca', un: 'kg', q: 'farinha de mandioca', inc: [r('farinha de mandioca')], exc: r('temperad|farofa|tapioca|biju|polvilho|pronta'), faixa: [0.5, 1] },
+  { id: 'p09', nome: 'Sal refinado', un: 'kg', q: 'sal refinado', inc: [r('\\bsal\\b'), r('refinad|iodad')], exc: r('grosso|rosa|marinho|light|parrilla|churrasco|temperad|ervas|liquido|sache|\\bmar\\b|himalaia'), faixa: [0.5, 1] },
+  { id: 'p10', nome: 'Fubá', un: 'kg', q: 'fuba', inc: [r('\\bfuba\\b')], exc: r('bolo|mistura|canjiquinha|cremoso pronto|biscoito|bailarina|rosca|broa'), faixa: [0.5, 1] },
+  { id: 'p11', nome: 'Molho de tomate', un: 'un', conta: 'pack', q: 'molho de tomate', inc: [r('molho de tomate|molho tomate')], exc: r('extrato|polpa|pesto|kit|caixa com|\\bpack\\b|leve|refogado|pizza|ervas finas|picante'), faixa: [0.25, 0.4] },
+  { id: 'p12', nome: 'Milho em conserva', un: 'un', conta: 'pack', q: 'milho verde em conserva', inc: [r('\\bmilho\\b'), r('conserva|verde|lata')], exc: r('pipoca|farinha|fuba|creme|flocos|espiga|congelad|vapor|canjica|mungunza|ervilha|seleta|kit|leve'), faixa: [0.15, 0.35] },
+  { id: 'p13', nome: 'Sardinha em lata', un: 'un', conta: 'pack', q: ['sardinha', 'sardinha em oleo'], inc: [r('sardinha')], exc: r('fresca|congelad|pate|kit|leve|\\bpack\\b|isca'), faixa: [0.07, 0.135] },
+  { id: 'p14', nome: 'Biscoito cream cracker', un: 'un', conta: 'pack', q: 'biscoito cream cracker', inc: [r('cream cracker|creme cracker')], exc: r('recheado|kit|leve|\\bpack\\b|multipack'), faixa: [0.15, 0.4] },
+  { id: 'p15', nome: 'Achocolatado em pó', un: 'kg', q: 'achocolatado em po', inc: [r('achocolatado')], exc: r('liquido|bebida|caixinha|pronto|\\bml\\b|zero|diet|cereal|biscoito|barra|\\bl\\b|garrafa|sache'), faixa: [0.2, 2] },
+  { id: 'p16', nome: 'Leite condensado', un: 'un', conta: 'pack', q: 'leite condensado', inc: [r('leite condensado')], exc: r('cozido|doce de leite|semidesnatado|light|zero|kit|leve|\\bpack\\b|calda|sabor'), faixa: [0.25, 0.4] },
+  { id: 'p17', nome: 'Vinagre', un: 'L', q: 'vinagre', inc: [r('\\bvinagre\\b')], exc: r('balsamico|\\bmaca\\b|\\barroz\\b|limpeza|aceto|creme|molho|vinagrete|spray'), faixa: [0.5, 1] },
+  { id: 'p18', nome: 'Leite UHT integral', un: 'L', q: 'leite uht integral 1l', inc: [r('\\bleite\\b'), r('integral')], exc: r('\\bpo\\b|em po|condensado|desnatado|semi|lactose|fermentado|achocolat|\\bcoco\\b|soja|amendoa|aveia|castanha|\\bcabra\\b|creme|bebida|composto|zero'), faixa: [1, 1] },
+  { id: 'p19', nome: 'Ovos', un: 'un', conta: 'count', minConta: 6, q: 'ovos brancos', inc: [r('\\bovos?\\b')], exc: r('codorna|pascoa|kinder|chocolate|conserva|liquido|\\bpo\\b|clara|gema|cozido|pasteuriz|massa') },
+  { id: 'p20', nome: 'Margarina', un: 'kg', q: 'margarina', inc: [r('margarina')], exc: r('culinaria|folhada|balde|\\b1[,.]?5\\s*kg|kit'), faixa: [0.25, 1] },
+  { id: 'p21', nome: 'Queijo muçarela fatiado', un: 'kg', q: 'queijo mussarela fatiado', inc: [r('mucarela|mussarela|muzzarela|mozzarella|mozarela')], exc: r('ralad|\\bbola\\b|nozinho|bufala|palito|tranca|light|zero lactose|cheddar|pizza|pao de queijo|empanad|hamburguer|lanche') },
+  { id: 'p22', nome: 'Presunto fatiado', un: 'kg', q: 'presunto fatiado', inc: [r('presunto')], exc: r('parma|\\bcru\\b|tender|serrano|pizza|lanche|hamburguer|cubos|empanad|pao') },
+  { id: 'p23', nome: 'Requeijão', un: 'un', conta: 'pack', q: 'requeijao cremoso', inc: [r('requeijao')], exc: r('light|zero|culinario|bisnaga|biscoito|pao de queijo|kit|leve|\\bpack\\b|sabor|cheddar|catupiry'), faixa: [0.18, 0.25] },
+  { id: 'p24', nome: 'Iogurte', un: 'un', conta: 'pack', q: 'iogurte', inc: [r('iogurte')], exc: r('\\bpo\\b|grego|kit|leve|\\bpack\\b|zero|light|vegetal|proteico|whey|cereal|polpa de|\\b\\d+\\s*x\\b|bandeja'), faixa: [0.8, 1.25] },
+  { id: 'p25', nome: 'Creme de leite', un: 'un', conta: 'pack', q: 'creme de leite', inc: [r('creme de leite')], exc: r('fresco|chantilly|culinario|kit|leve|\\bpack\\b|light|zero|\\b1\\s*l\\b|\\b1l\\b|vegetal'), faixa: [0.18, 0.35] },
+  { id: 'p26', nome: 'Peito de frango', un: 'kg', q: 'peito de frango', inc: [r('peito')], exc: r('desfiad|temperad|empanad|nuggets|defumad|\\bperu\\b|cozid|grelhad|hamburguer|linguica|steak|suculent|marinad|recheado|bovino|pato'), faixa: [0.5, 3] },
+  { id: 'p27', nome: 'Coxa e sobrecoxa', un: 'kg', q: 'coxa e sobrecoxa de frango', inc: [r('\\bcoxa'), r('sobre ?coxa')], exc: r('temperad|empanad|assad|desossad|marinad|recheada'), faixa: [0.5, 3] },
+  { id: 'p28', nome: 'Carne moída', un: 'kg', q: 'carne moida', inc: [r('moid[ao]')], exc: r('frango|suin|\\bperu\\b|soja|hamburguer|almondega|kibe|quibe|vegetal|pimenta|cafe|\\bsal\\b|tempero|colorau|cominho|oregano|canela|cravo|noz|erva'), faixa: [0.25, 2] },
+  { id: 'p29', nome: 'Acém', un: 'kg', q: 'acem', inc: [r('\\bacem\\b')], exc: r('moid|costela|lombinho|na peca|bife|cubos|caçarola|cacarola|tirinhas|iscas|com osso') },
+  { id: 'p30', nome: 'Linguiça toscana', un: 'kg', q: 'linguica toscana', inc: [r('linguica'), r('toscana')], exc: r('frango|temperad|kit|lanche'), faixa: [0.5, 2.5] },
+  { id: 'p31', nome: 'Batata', un: 'kg', q: 'batata', inc: [r('^batata\\b')], exc: r('doce|frita|palha|chips|congelad|baroa|yacon|amido|pure|flocos|smiles|ruffles|pringles|lays|elma|salgad|organica|airfryer|onda|rustica|calabresa|recheada|sementes?|bolinha|bolinhas|bisnaga'), faixa: [0.5, 5] },
+  { id: 'p32', nome: 'Cebola', un: 'kg', q: 'cebola', inc: [r('^cebola\\b')], exc: r('frita|desidratad|em po|\\bpo\\b|conserva|creme|sopa|crispy|chips|cebolinha|picles|aneis|roxa|organica|baby|sabor|molho|tempero'), faixa: [0.5, 5] },
+  { id: 'p33', nome: 'Tomate', un: 'kg', q: 'tomate', inc: [r('^tomate\\b')], exc: r('molho|extrato|seco|pelado|cereja|grape|sweet|ketchup|polpa|catchup|passata|conserva|sopa|ervas|organico|suco|tempero|em po|desidrat|pomodoro'), faixa: [0.5, 5] },
+  { id: 'p34', nome: 'Alho', un: 'kg', q: 'alho', inc: [r('^alho\\b')], exc: r('\\bpo\\b|pasta|frito|triturad|picad|granulad|\\bsal\\b|tempero|creme|poro|desidratad|negro|molho|pao|conserva|oleo|azeite|maionese|cebola'), faixa: [0.1, 1] },
+  { id: 'p35', nome: 'Banana', un: 'kg', q: 'banana prata', inc: [r('^banana\\b')], exc: r('chips|passa|doce|bananada|desidratad|cereal|barra|farinha|frita|organica|sorvete|iogurte|suco|bolo|vitamina|\\bpo\\b|mingau|papinha|leite'), faixa: [0.5, 3] },
+  { id: 'p36', nome: 'Cenoura', un: 'kg', q: 'cenoura', inc: [r('^cenoura\\b')], exc: r('baby|ralad|congelad|seleta|chips|bolo|suco|mista|organica|vapor|palito|cubos|\\bpo\\b|papinha|sopa'), faixa: [0.5, 3] },
+  { id: 'p37', nome: 'Pão de forma', un: 'un', conta: 'pack', q: 'pao de forma', inc: [r('pao de forma|pao forma')], exc: r('sem gluten|bisnaguinha|hot dog|hamburguer|torrada|rosca|kit|leve|integral|graos|zero|light|brioche|sem casca|australiano|milho|aveia'), faixa: [0.35, 0.6] },
+  { id: 'p38', nome: 'Refrigerante', un: 'L', q: 'refrigerante 2l', inc: [r('refrigerante|coca-cola|coca cola|guarana')], exc: r('lata|xarope|\\bpo\\b|zero|diet|sem acucar|kit|mini'), faixa: [1.5, 3] },
+  { id: 'p39', nome: 'Detergente líquido', un: 'L', q: ['detergente liquido', 'detergente 500ml'], inc: [r('detergente')], exc: r('maquina|\\bpo\\b|pastilha|roupa|tablete|sanitiz|multiuso|automatic|lava-roupas|lava roupas|kit|leve|concentrado|refil|gel|clorad'), faixa: [0.4, 0.6] },
+  { id: 'p40', nome: 'Sabão em pó', un: 'kg', q: 'sabao em po', inc: [r('sabao em po|lava roupas em po|lava-roupas em po|sabao po')], exc: r('liquido|barra|\\bcoco\\b|kit|leve'), faixa: [0.8, 5] },
+  { id: 'p41', nome: 'Amaciante', un: 'L', q: 'amaciante', inc: [r('amaciante')], exc: r('concentrad|kit|leve|lenco|sache|perfume de|\\bsachet'), faixa: [1.5, 5] },
+  { id: 'p42', nome: 'Água sanitária', un: 'L', q: 'agua sanitaria', inc: [r('agua sanitaria')], exc: r('\\bgel\\b|kit|leve|spray'), faixa: [1, 5] },
+  { id: 'p43', nome: 'Desinfetante', un: 'L', q: 'desinfetante', inc: [r('desinfetante')], exc: r('aerosol|spray|lenco|pastilha|bloco|\\bgel\\b|sanitario|kit|leve|concentrad|refil|tablete|pedra'), faixa: [0.5, 5] },
+  { id: 'p44', nome: 'Esponja de louça', un: 'un', conta: 'count', q: 'esponja de louca', inc: [r('esponja')], exc: r('\\baco\\b|banho|corporal|maquiagem|inox|\\bla\\b|de la|mop|refil|\\bbucha vegetal') },
+  { id: 'p45', nome: 'Saco de lixo (rolo)', un: 'un', conta: 'pack', q: 'saco de lixo', inc: [r('saco'), r('\\blixo\\b')], exc: r('infectante|hospitalar|kit|organizador|porta|lixeira') },
+  { id: 'p46', nome: 'Papel higiênico (rolo)', un: 'un', conta: 'count', minConta: 4, q: 'papel higienico', inc: [r('papel higienico')], exc: r('umedecid|lenco|toalha|\\bcaixa\\b|fardo|institucional|rolao|300m|\\b500m|folha simples') },
+  { id: 'p47', nome: 'Sabonete', un: 'un', conta: 'count', q: 'sabonete em barra', inc: [r('sabonete')], exc: r('liquido|intimo|refil|infantil|bebe|facial|esfoliante|glicerina pura|kit|espuma|spray|\\bml\\b'), faixa: [0.07, 0.2] },
+  { id: 'p48', nome: 'Creme dental', un: 'un', conta: 'count', q: 'creme dental', inc: [r('creme dental|pasta de dente|gel dental')], exc: r('escova|kit|enxaguante|infantil|kids|fio|clareador|whitening|sensitive|sensivel|branqueador|carvao'), faixa: [0.05, 0.2] },
+  { id: 'p49', nome: 'Shampoo', un: 'un', conta: 'pack', q: 'shampoo', inc: [r('shampoo')], exc: r('condicionador|kit|\\bseco\\b|cachorro|\\bpet\\b|infantil|bebe|caes|gatos|refil|anticaspa|\\b1l\\b|\\b1 l\\b|leve|tratamento|matizador'), faixa: [0.15, 0.5] },
+  { id: 'p50', nome: 'Desodorante', un: 'un', conta: 'pack', q: 'desodorante aerosol', inc: [r('desodorante|antitranspirante')], exc: r('\\bpes\\b|intimo|kit|leve|infantil|\\bpack\\b|refil|lenco|bebe|calcados') },
+];
+
+export const porId = Object.fromEntries(CATALOGO.map((c) => [c.id, c]));

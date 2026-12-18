@@ -34,3 +34,15 @@ npm run build     # versão para publicar
 - Cobertura abaixo de 70% gera o aviso "recomendação fraca".
 
 Os prints de teste ficam fora do repositório, porque mostram o endereço usado no teste.
+
+## Preços automáticos (coletor diário)
+
+Todo dia às 06:17 (Brasília), o GitHub Actions roda `coletor/index.mjs` (workflow **Coletar preços**), de graça:
+
+- **Atacadão e Prezunic**: busca pública de produtos dos sites, regionalizada pelo CEP de `coletor/config.json`.
+- **Assaí** (loja de `assaiLoja`) e **Guanabara**: fotos do encarte lidas pelo Gemini (plano gratuito). Precisa do segredo
+  `GEMINI_API_KEY` em Settings → Secrets and variables → Actions. Cada página é lida uma vez só (cache em `coletor/cache/`).
+- Respeita o robots.txt (10 s entre acessos onde é pedido). Não usa login, carrinho nem área bloqueada.
+- O resultado vai para `public/dados/precos.json`, que o app baixa ao abrir. A IA só transcreve o encarte;
+  a escolha do produto, os tamanhos e as contas são feitos por código com testes (`coletor/__tests__`).
+- Rodar na mão: `node coletor/index.mjs` (ou `node coletor/index.mjs atacadao` para uma rede só).

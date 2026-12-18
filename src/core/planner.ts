@@ -210,7 +210,7 @@ export function plan(input: PlanInput): PlanResult {
     const q = min(qualified);
     if (q) {
       best = q;
-      why = `${q.kind === 'B' ? 'Parar em dois mercados' : 'Dividir em duas idas'} economiza ${money(best1.score - q.score)} já descontando o combustível${settings.timeValuePerHour ? ' e o tempo' : ''}.`;
+      why = `${q.kind === 'B' ? 'Parar em dois mercados' : 'Dividir em duas idas'} economiza ${money(best1.score - q.score)}${settings.fuelPrice ? ` já descontando o combustível${settings.timeValuePerHour ? ' e o tempo' : ''}` : ' (sem contar combustível: informe o preço em Ajustes)'}.`;
     } else if (notEnough.length) {
       why = `Uma ida só é melhor: ${notEnough[0]}.`;
     } else {

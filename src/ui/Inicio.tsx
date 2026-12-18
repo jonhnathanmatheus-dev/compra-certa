@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { PlanEval, PlanResult } from '../core/types';
+import type { PlanEval, PlanResult, PriceEntry } from '../core/types';
 import { dayLabel, fmtDate } from '../core/dates';
 import { money, fmtQty } from '../core/units';
 import { useStore } from '../store';
@@ -16,17 +16,25 @@ function diffText(a: PlanEval, best: PlanEval, min: number) {
 
 const KIND: Record<PlanEval['kind'], string> = { A: '1 ida · 1 mercado', B: '1 ida · 2 mercados', C: '2 idas', D: 'Entrega em casa' };
 
-export function Inicio({ r, today, go }: { r: PlanResult; today: string; go: (t: string) => void }) {
+export function Inicio({ r, today, go, prices }: { r: PlanResult; today: string; go: (t: string) => void; prices: PriceEntry[] }) {
   const s = useStore((x) => x);
   const [open, setOpen] = useState(false);
   const item = (id: string) => s.items.find((i) => i.id === id)!;
   const store = (id: string) => s.stores.find((x) => x.id === id);
-  const price = (id: string) => s.prices.find((p) => p.id === id);
+  // mesmo nome em mais de um lugar (ex.: 3 Prezunic): mostra a distância para diferenciar
+  const nome = (id: string) => {
+    const st = store(id);
+    if (!st) return '';
+    const iguais = s.stores.filter((x) => x.active && x.name === st.name).length > 1;
+    const lg = s.travel[`casa>${id}`];
+    return iguais ? `${st.name} (${lg ? `${lg.km.toFixed(1).replace('.', ',')} km` : st.address ?? ''})` : st.name;
+  };
+  const price = (id: string) => prices.find((p) => p.id === id);
   const leg = (id: string) => s.travel[`casa>${id}`];
 
   const needsHome = !s.home;
   const noStores = !s.stores.some((x) => x.active);
-  const noPrices = !s.prices.length;
+  const noPrices = !prices.some((p) => s.stores.some((x) => x.active && x.id === p.storeId));
 
   return (
     <>
@@ -43,10 +51,10 @@ export function Inicio({ r, today, go }: { r: PlanResult; today: string; go: (t:
           <ol className="stack" style={{ paddingLeft: 20, margin: 0 }}>
             <li style={{ opacity: needsHome ? 1 : .5 }}>{needsHome ? 'Diga onde você está' : '✓ Local definido'}</li>
             <li style={{ opacity: noStores ? 1 : .5 }}>{noStores ? 'Busque e ative os mercados por perto' : '✓ Mercados ativos'}</li>
-            <li style={{ opacity: noPrices ? 1 : .5 }}>{noPrices ? 'Digite alguns preços (o que você viu na loja ou na nota)' : '✓ Preços cadastrados'}</li>
+            <li style={{ opacity: noPrices ? 1 : .5 }}>{noPrices ? 'Ative um mercado com preço automático (Atacadão, Prezunic) ou digite preços' : '✓ Preços disponíveis'}</li>
           </ol>
-          <button className="btn block" style={{ marginTop: 14 }} onClick={() => go(needsHome || noStores ? 'local' : 'precos')}>
-            {needsHome ? 'Definir onde estou' : noStores ? 'Buscar mercados' : 'Digitar preços'}
+          <button className="btn block" style={{ marginTop: 14 }} onClick={() => go('local')}>
+            {needsHome ? 'Definir onde estou' : noStores ? 'Buscar mercados' : 'Ver mercados'}
           </button>
         </div>
       )}
@@ -94,7 +102,7 @@ export function Inicio({ r, today, go }: { r: PlanResult; today: string; go: (t:
             const lg = leg(sid);
             return (
               <div className="trip" key={t.date + sid}>
-                <div className="row"><strong className="grow">{dayLabel(t.date, today)} · {st?.name}</strong><span className="price">{money(sum)}</span></div>
+                <div className="row"><strong className="grow">{dayLabel(t.date, today)} · {nome(sid)}</strong><span className="price">{money(sum)}</span></div>
                 <div className="small muted">
                   {st?.kind === 'entrega' ? 'entrega em casa' : lg ? `${lg.km.toFixed(1).replace('.', ',')} km · ${Math.round(lg.min)} min de carro${lg.approx ? ' (aprox.)' : ''}` : ''}
                   {st?.kind === 'loja' && !st.hoursConfirmed && ' · confirme o horário antes de ir'}
@@ -107,7 +115,7 @@ export function Inicio({ r, today, go }: { r: PlanResult; today: string; go: (t:
                         <div className="grow">
                           <div className="name">{it.name}</div>
                           <div className="meta">
-                            {fmtQty(it.qty, it.unit)}{p?.brand ? ` · ${p.brand}` : ''} · {p && <Badge s={p.source} />} visto {fmtDate(p?.seenAt)}
+                            {fmtQty(it.qty, it.unit)}{p?.label ? ` · ${p.label}` : p?.brand ? ` · ${p.brand}` : ''}{p && l.packs > 0 && !p.soldByWeight ? ` (${Math.round(l.packs * 100) / 100}×)` : ''} · {p && <Badge s={p.source} />} {p?.auto ? 'atualizado' : 'visto'} {fmtDate(p?.seenAt)}
                             {p && effectiveValidTo(p) ? ` · válido até ${fmtDate(effectiveValidTo(p))}` : ''}
                             {l.notes.length > 0 && <> · {l.notes.join('; ')}</>}
                           </div>
@@ -138,7 +146,7 @@ export function Inicio({ r, today, go }: { r: PlanResult; today: string; go: (t:
             {r.alternatives.slice(0, 4).map((a, i) => (
               <li className="item" key={i}>
                 <div className="grow">
-                  <div className="name">{a.trips.map((t) => `${t.storeIds.map((x) => store(x)?.name).join(' + ')} · ${dayLabel(t.date, today)}`).join('  →  ')}</div>
+                  <div className="name">{a.trips.map((t) => `${t.storeIds.map((x) => nome(x)).join(' + ')} · ${dayLabel(t.date, today)}`).join('  →  ')}</div>
                   <div className="meta">{KIND[a.kind]} · {diffText(a, r.best!, s.settings.minSavings)}</div>
                 </div>
                 <span className="price">{money(a.total)}</span>

@@ -1,0 +1,9 @@
+{
+  "cep": "23088540",
+  "regiao": "Campo Grande, Rio de Janeiro",
+  "assaiLoja": 202,
+  "online": [
+    { "id": "atacadao", "nome": "Atacadão", "base": "https://www.atacadao.com.br" },
+    { "id": "prezunic", "nome": "Prezunic", "base": "https://www.prezunic.com.br" }
+  ]
+}

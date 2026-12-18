@@ -1,0 +1,51 @@
+name: Coletar preços
+
+# Uma vez por dia, de madrugada (06:17 no horário de Brasília). Também dá para rodar na mão em Actions.
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: coleta
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Buscar preços (sites e encartes)
+        run: node coletor/index.mjs
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: Guardar o arquivo do dia no repositório
+        run: |
+          git config user.name "compra-certa-coletor"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/dados/precos.json coletor/cache/encartes.json
+          if git diff --cached --quiet; then echo "nada mudou"; exit 0; fi
+          git commit -m "Preços do dia $(TZ=America/Sao_Paulo date +%d/%m/%Y)"
+          for i in 1 2 3 4; do git pull --rebase -q origin main && git push origin HEAD:main && break || sleep $((i*10)); done
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          BASE_PATH: /compra-certa/
+      - run: touch dist/.nojekyll
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          publish_branch: gh-pages
+          force_orphan: true

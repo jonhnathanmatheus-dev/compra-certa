@@ -5,10 +5,11 @@ import { fmtDate } from '../core/dates';
 import { fmtQty, money, unitPrice, baseOf } from '../core/units';
 import { setState, uid, useStore } from '../store';
 import { Badge, Field, Seg, Sheet, Switch, numStr, parseNum } from './common';
+import { atualizarAuto, useAuto, useAutoStatus } from '../auto';
 
 const SOURCES: Array<[PriceSource, string]> = [['CONFIRMADO', 'Vi na loja / nota'], ['ENCARTE', 'Encarte'], ['ONLINE', 'Loja online'], ['IFOOD', 'iFood / app']];
 
-export function Precos({ today }: { today: string }) {
+export function Precos({ today, prices }: { today: string; prices: PriceEntry[] }) {
   const s = useStore((x) => x);
   const stores = useMemo(() => {
     const act = s.stores.filter((x) => x.active);
@@ -25,17 +26,18 @@ export function Precos({ today }: { today: string }) {
   }
   const items = s.items.filter((i) => i.checked || i.urgent);
   const rows = items.map((i) => {
-    const entries = s.prices.filter((p) => p.itemId === i.id && p.storeId === store.id);
+    const entries = prices.filter((p) => p.itemId === i.id && p.storeId === store.id);
     const o = entries.length ? bestOffer(i, entries, today, s.settings).offer : null;
     return { i, o, n: entries.length };
   }).filter((r) => only === 'todos' || !r.o);
-  const withPrice = items.filter((i) => s.prices.some((p) => p.itemId === i.id && p.storeId === store.id)).length;
+  const withPrice = items.filter((i) => prices.some((p) => p.itemId === i.id && p.storeId === store.id)).length;
 
   return (
     <>
+      <AutoCard stores={stores} />
       <div className="scroll-x">
         {stores.map((x) => (
-          <button key={x.id} className={`chip ${x.id === store.id ? 'on' : ''}`} onClick={() => setSid(x.id)}>{x.name}</button>
+          <button key={x.id} className={`chip ${x.id === store.id ? 'on' : ''}`} onClick={() => setSid(x.id)}>{x.name}{stores.filter((o) => o.name === x.name).length > 1 && s.travel[`casa>${x.id}`] ? ` · ${s.travel[`casa>${x.id}`].km.toFixed(1).replace('.', ',')} km` : ''}</button>
         ))}
       </div>
       <div className="card">
@@ -60,14 +62,15 @@ export function Precos({ today }: { today: string }) {
           ))}
         </ul>
       </div>
-      {edit && <PriceSheet key={edit.id + store.id} item={edit} store={store} today={today} onClose={() => setEdit(null)} />}
+      {edit && <PriceSheet key={edit.id + store.id} item={edit} store={store} today={today} prices={prices} onClose={() => setEdit(null)} />}
     </>
   );
 }
 
-function PriceSheet({ item, store, today, onClose }: { item: ListItem; store: Store; today: string; onClose: () => void }) {
+function PriceSheet({ item, store, today, prices, onClose }: { item: ListItem; store: Store; today: string; prices: PriceEntry[]; onClose: () => void }) {
   const all = useStore((s) => s.prices);
   const history = all.filter((p) => p.itemId === item.id && p.storeId === store.id).sort((a, b) => (a.seenAt < b.seenAt ? 1 : -1));
+  const autos = prices.filter((p) => p.auto && p.itemId === item.id && p.storeId === store.id).sort((a, b) => a.price / a.packSize - b.price / b.packSize);
   const last = history[0];
   const defUnit: Unit = item.unit === 'g' ? 'g' : item.unit === 'ml' ? 'ml' : item.unit;
   const [f, setF] = useState({
@@ -100,6 +103,24 @@ function PriceSheet({ item, store, today, onClose }: { item: ListItem; store: St
     <Sheet open onClose={onClose}>
       <h2>{item.name}</h2>
       <p className="small muted" style={{ marginTop: -6 }}>{store.name} · lista: {fmtQty(item.qty, item.unit)}</p>
+      {autos.length > 0 && (
+        <>
+          <h3 style={{ marginTop: 4 }}>Preços automáticos de hoje</h3>
+          <ul className="list">
+            {autos.map((p) => (
+              <li className="item" key={p.id}>
+                <div className="grow">
+                  <div className="name" style={{ fontSize: 14 }}>{p.label}</div>
+                  <div className="meta"><Badge s={p.source} /> {fmtDate(p.seenAt)}{effectiveValidTo(p) && p.source === 'ENCARTE' ? ` até ${fmtDate(effectiveValidTo(p))}` : ''} · {p.soldByWeight ? 'por kg' : fmtQty(p.packSize, p.packUnit)} · {money(unitPrice(p.price, p.packSize, p.packUnit))}/{baseOf(p.packUnit)}{p.requiresCard ? ' · com cartão' : ''}{p.wholesale ? ` · atacado ${p.wholesale.minQty}+ por ${money(p.wholesale.price)}` : ''}{p.limitPerCustomer ? ` · limite ${p.limitPerCustomer}` : ''}</div>
+                  {p.link && <a className="small" href={p.link} target="_blank" rel="noreferrer">{p.source === 'ENCARTE' ? 'ver página do encarte' : 'ver no site'}</a>}
+                </div>
+                <span className="price">{money(p.price)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="small muted">O plano usa o mais vantajoso para a quantidade da lista. Viu outro preço na loja? Digite abaixo: o seu vale mais que o automático.</p>
+        </>
+      )}
       <div className="row">
         <Field label="Preço (R$)"><input className="input" inputMode="decimal" autoFocus value={f.price} onChange={(e) => set({ price: e.target.value })} placeholder="0,00" /></Field>
         <Field label="Marca"><input className="input" value={f.brand} onChange={(e) => set({ brand: e.target.value })} /></Field>
@@ -158,5 +179,40 @@ function PriceSheet({ item, store, today, onClose }: { item: ListItem; store: St
         </>
       )}
     </Sheet>
+  );
+}
+
+function AutoCard({ stores }: { stores: Store[] }) {
+  const d = useAuto();
+  const st = useAutoStatus();
+  const chains = new Set(stores.map((x) => x.chain).filter(Boolean));
+  const redes = d ? Object.entries(d.redes) : [];
+  const quando = d ? new Date(d.geradoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  return (
+    <div className="card">
+      <div className="row">
+        <div className="grow">
+          <h2 style={{ margin: 0 }}>Preços automáticos</h2>
+          <div className="small muted">{d ? `Atualizados ${quando} · 1 vez por dia` : st === 'baixando' ? 'Baixando…' : 'Ainda não baixados'}{d?.regiao ? ` · ${d.regiao}` : ''}</div>
+        </div>
+        <button className="btn ghost" style={{ minHeight: 40, padding: '0 12px' }} onClick={() => atualizarAuto(true)} aria-label="Atualizar agora">{st === 'baixando' ? '…' : '↻'}</button>
+      </div>
+      {redes.length > 0 && (
+        <ul className="list" style={{ marginTop: 8 }}>
+          {redes.map(([nome, r]) => (
+            <li className="item" key={nome} style={{ padding: '6px 0' }}>
+              <div className="grow">
+                <strong>{nome}</strong> <Badge s={r.tipo} />
+                <div className="small muted">
+                  {r.dia ? `${Object.keys(r.itens ?? {}).length} itens · ${fmtDate(r.dia)}` : 'sem preços ainda'}
+                  {!r.ok && r.erro ? ` · ${r.erro}` : ''}
+                  {!chains.has(nome) ? ' · nenhum mercado desta rede ativo' : ''}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

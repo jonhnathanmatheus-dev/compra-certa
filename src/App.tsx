@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { plan } from './core/planner';
 import { toISO } from './core/dates';
 import { useStore } from './store';
+import { precosAuto, useAuto } from './auto';
 import { Icon } from './ui/common';
 import { Inicio } from './ui/Inicio';
 import { Lista } from './ui/Lista';
@@ -23,9 +24,12 @@ export default function App() {
   useEffect(() => { history.replaceState(null, '', `#${tab}`); window.scrollTo({ top: 0 }); }, [tab]);
   useEffect(() => { refreshTravel(); }, []);
 
+  const auto = useAuto();
+  // preços digitados por vocês + preços automáticos do dia (sites e encartes)
+  const prices = useMemo(() => [...s.prices, ...precosAuto(auto, s.items, s.stores, s.prices)], [auto, s.items, s.stores, s.prices]);
   const result = useMemo(
-    () => plan({ items: s.items, stores: s.stores, prices: s.prices, settings: s.settings, home: s.home ?? { label: '', lat: 0, lon: 0 }, travel: s.travel, today }),
-    [s.items, s.stores, s.prices, s.settings, s.home, s.travel, today],
+    () => plan({ items: s.items, stores: s.stores, prices, settings: s.settings, home: s.home ?? { label: '', lat: 0, lon: 0 }, travel: s.travel, today }),
+    [s.items, s.stores, prices, s.settings, s.home, s.travel, today],
   );
 
   return (
@@ -37,9 +41,9 @@ export default function App() {
         )}
       </header>
       <main key={tab}>
-        {tab === 'inicio' && <Inicio r={result} today={today} go={setTab} />}
+        {tab === 'inicio' && <Inicio r={result} today={today} go={setTab} prices={prices} />}
         {tab === 'lista' && <Lista />}
-        {tab === 'precos' && <Precos today={today} />}
+        {tab === 'precos' && <Precos today={today} prices={prices} />}
         {tab === 'local' && <Local />}
         {tab === 'ajustes' && <Ajustes />}
       </main>
