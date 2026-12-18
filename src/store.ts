@@ -65,8 +65,9 @@ export function setState(fn: (s: FamilyData) => FamilyData) {
   listeners.forEach((l) => l());
 }
 export function replaceState(s: FamilyData) { setState(() => ({ ...initial(), ...s })); }
+export function subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; }
 export function useStore<T>(sel: (s: FamilyData) => T): T {
-  return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => sel(state));
+  return useSyncExternalStore(subscribe, () => sel(state));
 }
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);

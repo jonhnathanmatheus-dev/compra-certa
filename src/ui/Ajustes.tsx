@@ -3,6 +3,7 @@ import type { Period, Settings } from '../core/types';
 import { WD_SHORT } from '../core/dates';
 import { getState, replaceState, setState, useStore, type FamilyData } from '../store';
 import { Field, Seg, Switch, numStr, parseNum } from './common';
+import { Conta } from './Conta';
 
 const PERIODS: Array<[Period, string]> = [['manha', 'Manhã'], ['tarde', 'Tarde'], ['noite', 'Noite']];
 const WHO = ['Bianca', 'John', 'Juntos'];
@@ -44,6 +45,7 @@ export function Ajustes() {
 
   return (
     <>
+      <Conta />
       <div className="card">
         <h2>Carro e custos</h2>
         <div className="row">
@@ -94,7 +96,7 @@ export function Ajustes() {
 
       <div className="card">
         <h2>Seus dados</h2>
-        <p className="small muted" style={{ marginTop: -4 }}>Nesta versão os dados ficam só neste aparelho. Na próxima etapa passam a sincronizar entre os dois celulares.</p>
+        <p className="small muted" style={{ marginTop: -4 }}>Uma cópia de segurança em arquivo, além da nuvem.</p>
         <div className="row">
           <button className="btn ghost grow" onClick={exportar}>Exportar cópia</button>
           <label className="btn ghost grow">Importar<input type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importar(e.target.files[0])} /></label>

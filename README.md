@@ -8,6 +8,15 @@ App da família para a compra do mês. Ele diz **onde ir, em que dia e com qual 
 - Cálculo do plano em código, com testes automáticos (`src/core`): uma ida, dois mercados na mesma saída, duas idas em até 3 dias e pedido por app de entrega (iFood), em todos os dias possíveis dos próximos 14 dias.
 - Os dados ficam no próprio aparelho. A sincronização entre os dois celulares entra na fase 1b (Firebase).
 
+## Sincronização (fase 1b)
+- Firebase gratuito (Spark): login com e-mail e senha, Firestore com cópia offline em cada aparelho.
+- Os dados ficam separados por família (`families/{id}`). Para entrar numa família, é preciso um convite de 8 letras, que vale uma vez só por 7 dias.
+- As regras de segurança estão em `firestore.rules`. Testes com os emuladores oficiais:
+  ```bash
+  npx firebase-tools emulators:start --only auth,firestore --project demo-compra-certa
+  node tests/regras.cjs     # intruso não lê, não grava, não entra
+  ```
+
 ## Comandos
 ```bash
 npm install

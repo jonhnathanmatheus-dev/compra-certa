@@ -1,0 +1,56 @@
+rules_version = '2';
+// Só quem é membro da família lê e grava os dados dela.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMember(fid) {
+      return signedIn() && request.auth.uid in get(/databases/$(db)/documents/families/$(fid)).data.members;
+    }
+
+    function inviteOk(fid, code) {
+      let before = get(/databases/$(db)/documents/invites/$(code)).data;
+      let after = getAfter(/databases/$(db)/documents/invites/$(code)).data;
+      return before.familyId == fid
+        && before.expiresAt > request.time
+        && !('usedBy' in before)
+        && after.usedBy == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /families/{fid} {
+      allow read: if isMember(fid);
+      allow create: if signedIn() && request.resource.data.members == [request.auth.uid];
+      // Membro pode mudar a família, mas nunca tirar outro membro.
+      // Quem não é membro só entra com um convite válido, desta família, ainda não usado,
+      // e marcando esse convite como usado na mesma gravação (convite vale uma vez só).
+      allow update: if (isMember(fid) && request.resource.data.members.hasAll(resource.data.members))
+        || (signedIn()
+          && !(request.auth.uid in resource.data.members)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberEmails', 'joinCode'])
+          && request.resource.data.members == resource.data.members.concat([request.auth.uid])
+          && inviteOk(fid, request.resource.data.joinCode));
+
+      match /{col}/{id} {
+        allow read, write: if isMember(fid);
+      }
+    }
+
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.createdBy == request.auth.uid
+        && !('usedBy' in request.resource.data)
+        && isMember(request.resource.data.familyId);
+      // Marcar como usado: só uma vez, por quem está entrando, junto com a entrada na família.
+      allow update: if signedIn()
+        && !('usedBy' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy'])
+        && request.resource.data.usedBy == request.auth.uid
+        && resource.data.expiresAt > request.time
+        && request.auth.uid in getAfter(/databases/$(db)/documents/families/$(resource.data.familyId)).data.members;
+    }
+  }
+}
