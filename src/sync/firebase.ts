@@ -9,14 +9,16 @@ import {
   serverTimestamp, setDoc, writeBatch, type Firestore, type Unsubscribe,
 } from 'firebase/firestore';
 import { getState, setState, subscribe, type FamilyData } from '../store';
+import { FIREBASE_CONFIG } from '../firebase-config';
 
 // A configuração web do Firebase não é segredo (identifica o projeto); quem protege os dados são as regras.
-// Mesmo assim ela vem do ambiente de build (.env.local / variáveis do GitHub), fora do código.
+// Fica em src/firebase-config.ts. Variáveis VITE_FIREBASE_* (usadas nos testes com emulador) têm prioridade.
+const env = import.meta.env;
 const cfg = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
+  apiKey: (env.VITE_FIREBASE_API_KEY as string | undefined) || FIREBASE_CONFIG.apiKey,
+  authDomain: (env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined) || FIREBASE_CONFIG.authDomain,
+  projectId: (env.VITE_FIREBASE_PROJECT_ID as string | undefined) || FIREBASE_CONFIG.projectId,
+  appId: (env.VITE_FIREBASE_APP_ID as string | undefined) || FIREBASE_CONFIG.appId,
 };
 export const firebaseConfigured = !!(cfg.apiKey && cfg.projectId && cfg.appId);
 
