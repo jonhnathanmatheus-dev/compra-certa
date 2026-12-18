@@ -31,7 +31,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="top">
-        <div className="brand">{tab === 'inicio' && <img src="/icon-192.png" alt="" />}<h1>{TITLES[tab]}</h1></div>
+        <div className="brand">{tab === 'inicio' && <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" />}<h1>{TITLES[tab]}</h1></div>
         {tab === 'inicio' && (
           <button className="place-chip" onClick={() => setTab('local')}>{Icon.pin}<span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.home?.label ?? 'Definir local'}</span></button>
         )}
